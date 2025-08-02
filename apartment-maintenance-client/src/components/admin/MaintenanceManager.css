@@ -1,0 +1,159 @@
+.maintenance-container {
+    padding: 20px;
+    font-family: 'Segoe UI', sans-serif;
+    background-color: #f9f9f9;
+    min-height: 100vh;
+}
+
+/* Title styling */
+.maintenance-container h2 {
+    font-size: 24px;
+    margin-bottom: 20px;
+    color: #2c3e50;
+}
+
+/* Input row styles */
+.input-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.input-row input,
+.input-row button {
+    padding: 10px;
+    font-size: 15px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+}
+
+.input-row input {
+    flex: 1 1 250px;
+}
+
+.input-row button {
+    background-color: #0052d4;
+    color: white;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+}
+
+.input-row button:hover {
+    background-color: #003ea1;
+}
+
+/* Toggle filter section */
+.toggle-filter {
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+}
+
+/* Records Table View */
+.records-table {
+    display: block;
+    overflow-x: auto;
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.05);
+}
+
+.records-table table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+}
+
+.records-table th,
+.records-table td {
+    padding: 12px;
+    border: 1px solid #ccc;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.records-table th {
+    background-color: #f0f4f8;
+    font-weight: 600;
+}
+
+/* Mark Paid button inside table */
+.records-table button {
+    padding: 6px 12px;
+    font-size: 14px;
+    border: none;
+    background-color: #1a73e8;
+    color: #fff;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+}
+
+.records-table button:hover {
+    background-color: #155ab6;
+}
+
+/* Card view for mobile */
+.records-cards {
+    display: none;
+}
+
+/* Individual card styling */
+.card {
+    background: #ffffff;
+    padding: 15px;
+    border-radius: 8px;
+    margin-bottom: 12px;
+    border: 1px solid #ddd;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+}
+
+/* Entry animation */
+.fade-in {
+    animation: fadeIn 0.6s ease-in-out;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Mobile Responsive View */
+@media (max-width: 768px) {
+    .records-table {
+        display: none;
+    }
+
+    .records-cards {
+        display: block;
+    }
+
+    .input-row {
+        flex-direction: column;
+    }
+
+    .input-row input {
+        width: 100%;
+    }
+
+    .input-row button {
+        width: 100%;
+    }
+
+    .toggle-filter {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}

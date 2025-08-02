@@ -1,0 +1,89 @@
+.admin-dispute-panel {
+    max-width: 1000px;
+    margin: 30px auto;
+    padding: 30px;
+    background: #f4f6fa;
+    border-radius: 12px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+    font-family: 'Segoe UI', sans-serif;
+}
+
+.dispute-card {
+    background: #fff;
+    border-left: 5px solid #007bff;
+    padding: 20px 24px;
+    border-radius: 10px;
+    margin-bottom: 25px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+    transition: transform 0.2s ease;
+}
+
+.dispute-card:hover {
+    transform: translateY(-2px);
+}
+
+.dispute-card p {
+    margin: 8px 0;
+    font-size: 15px;
+    color: #333;
+}
+
+.dispute-card strong {
+    color: #111;
+}
+
+.dispute-card select {
+    margin-top: 5px;
+    padding: 6px 10px;
+    font-size: 14px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    background: #fefefe;
+    width: 100%;
+    max-width: 300px;
+}
+
+.comment-section {
+    margin-top: 20px;
+}
+
+.comment-section label {
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
+    color: #333;
+}
+
+.comment-section label::before {
+    content: "💬";
+    margin-right: 6px;
+}
+
+.comment-section textarea {
+    width: 100%;
+    min-height: 90px;
+    padding: 10px;
+    font-size: 14px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    background: #fff;
+    resize: vertical;
+    box-sizing: border-box;
+}
+
+.comment-section button {
+    margin-top: 10px;
+    padding: 8px 16px;
+    background: #007bff;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: background 0.3s ease;
+}
+
+.comment-section button:hover {
+    background: #0056b3;
+}
