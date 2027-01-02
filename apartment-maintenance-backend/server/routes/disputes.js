@@ -1,79 +1,22 @@
-const express = require("express");
-const router = express.Router();
+const router = require("express").Router();
+const c = require("../controllers/disputeController");
 const Dispute = require("../models/Dispute");
-const protect = require("../middleware/authMiddleware");
+const { authenticate, authorize } = require("../middleware/auth");
+const { z, validate, idParam, objectId, text, paging } = require("../middleware/validate");
 
-// Create Dispute
-router.post("/", protect, async (req, res) => {
-  try {
-    const dispute = new Dispute({
-      raisedBy: req.user._id,
-      flatNumber: req.user.flatNumber,
-      ...req.body,
-    });
-    await dispute.save();
-    res.status(201).json({ message: "Dispute raised successfully", dispute });
-  } catch (err) {
-    res.status(500).json({ error: "Failed to raise dispute" });
-  }
-});
+const status = z.enum(Dispute.STATUSES);
+const resident = authorize("owner", "tenant");
 
-// Get All Disputes (Admin)
-router.get("/", protect, async (req, res) => {
-  try {
-    const disputes = await Dispute.find()
-      .populate("raisedBy", "name role")
-      .populate("against", "name role") // ✅ ADDED HERE
-      .populate("complaint", "title flatNumber")
-      .sort({ createdAt: -1 });
-    res.json({ disputes });
-  } catch (err) {
-    res.status(500).json({ error: "Failed to fetch disputes" });
-  }
-});
-
-// Get My Disputes
-router.get("/my", protect, async (req, res) => {
-  try {
-    const disputes = await Dispute.find({ raisedBy: req.user._id })
-      .populate("against", "name flatNumber")  
-      .populate("complaint", "title flatNumber"); 
-    res.json({ disputes });
-  } catch (err) {
-    res.status(500).json({ error: "Failed to fetch your disputes" });
-  }
-});
-
-// Update Dispute Status
-router.patch("/:id/status", protect, async (req, res) => {
-  try {
-    const { status } = req.body;
-    const updated = await Dispute.findByIdAndUpdate(
-      req.params.id,
-      { status },
-      { new: true }
-    );
-    res.json({ message: "Status updated", updated });
-  } catch (err) {
-    res.status(500).json({ error: "Failed to update status" });
-  }
-});
-
-// Add Comment to Dispute
-router.post("/:id/comments", protect, async (req, res) => {
-  try {
-    const { text } = req.body;
-    const dispute = await Dispute.findById(req.params.id);
-    dispute.comments.push({
-      text,
-      author: req.user._id,
-      role: req.user.role,
-    });
-    await dispute.save();
-    res.json({ message: "Comment added", dispute });
-  } catch (err) {
-    res.status(500).json({ error: "Failed to add comment" });
-  }
-});
+router.use(authenticate);
+router.post(
+  "/",
+  resident,
+  validate({ body: { description: text(3000), against: objectId, propertyId: objectId.optional() } }),
+  c.create
+);
+router.get("/", authorize("admin"), validate({ query: { ...paging, status: status.optional() } }), c.getAll);
+router.get("/my", resident, c.getMine);
+router.patch("/:id/status", authorize("admin"), idParam, validate({ body: { status } }), c.updateStatus);
+router.post("/:id/comments", authorize("admin", "owner", "tenant"), idParam, validate({ body: { text: text(1000) } }), c.addComment);
 
 module.exports = router;

@@ -1,242 +1,46 @@
-// import React, { useEffect, useState } from "react";
-// import API from "../../api/axios";
-// import "./OwnerMaintenanceView.css";
+import { useAuth } from "../../context/AuthContext";
+import useFetch from "../../hooks/useFetch";
+import { Badge, Card, DataTable, PageHeader, StatCard } from "../ui";
+import { date, money } from "../../utils/format";
 
-// const OwnerMaintenanceView = () => {
-//   const [records, setRecords] = useState([]);
-//   const [error, setError] = useState(null);
-//   const [loading, setLoading] = useState(true);
-
-//   const fetchRecords = async () => {
-//     const rawUser = localStorage.getItem("user");
-
-//     if (!rawUser) {
-//       setError("User not found or not logged in.");
-//       setLoading(false);
-//       return;
-//     }
-
-//     let user;
-//     try {
-//       user = JSON.parse(rawUser);
-//     } catch (err) {
-//       console.error("Failed to parse user from localStorage", err);
-//       setError("Corrupted user session.");
-//       setLoading(false);
-//       return;
-//     }
-
-//     const userId = user._id || user.id;
-//     if (!userId) {
-//       console.warn("User object is missing id/_id:", user);
-//       setError("User ID is missing.");
-//       setLoading(false);
-//       return;
-//     }
-
-//     try {
-//       const res = await API.get(`/maintenance-records?ownerId=${userId}`);
-//       setRecords(res.data);
-//     } catch (err) {
-//       console.error("Error fetching maintenance records:", err);
-//       setError("Failed to fetch maintenance records.");
-//     } finally {
-//       setLoading(false);
-//     }
-//   };
-
-//   useEffect(() => {
-//     fetchRecords();
-//   }, []);
-
-//   if (loading) return <div className="p-4">Loading...</div>;
-
-//   if (error) return <div className="p-4 text-red-500">{error}</div>;
-
-//   return (
-//     <div className="p-4">
-//       <h2 className="text-xl font-semibold mb-4">Your Maintenance Dues</h2>
-//       {records.length === 0 ? (
-//         <p>No maintenance dues found.</p>
-//       ) : (
-//         <table className="table-auto w-full border-collapse border">
-//           <thead>
-//             <tr>
-//               <th className="border px-4 py-2">Month</th>
-//               <th className="border px-4 py-2">Amount</th>
-//               <th className="border px-4 py-2">Due Date</th>
-//               <th className="border px-4 py-2">Status</th>
-//             </tr>
-//           </thead>
-//           <tbody>
-//             {records.map((r) => (
-//               <tr key={r._id}>
-//                 <td className="border px-4 py-2">{r.scheduleId?.month}</td>
-//                 <td className="border px-4 py-2">₹{r.scheduleId?.amount}</td>
-//                 <td className="border px-4 py-2">
-//                   {new Date(r.scheduleId?.dueDate).toLocaleDateString()}
-//                 </td>
-//                 <td className="border px-4 py-2">
-//                   {r.paid ? "Paid" : "Unpaid"}
-//                 </td>
-//               </tr>
-//             ))}
-//           </tbody>
-//         </table>
-//       )}
-//     </div>
-//   );
-// };
-
-// export default OwnerMaintenanceView;
-import React, { useEffect, useState } from "react";
-import API from "../../api/axios";
-
-const OwnerMaintenanceView = () => {
-  const [records, setRecords] = useState([]);
-  const [error, setError] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  const fetchRecords = async () => {
-    const rawUser = localStorage.getItem("user");
-
-    if (!rawUser) {
-      setError("User not found or not logged in.");
-      setLoading(false);
-      return;
-    }
-
-    let user;
-    try {
-      user = JSON.parse(rawUser);
-    } catch (err) {
-      console.error("Failed to parse user from localStorage", err);
-      setError("Corrupted user session.");
-      setLoading(false);
-      return;
-    }
-
-    const userId = user._id || user.id;
-    if (!userId) {
-      console.warn("User object is missing id/_id:", user);
-      setError("User ID is missing.");
-      setLoading(false);
-      return;
-    }
-
-    try {
-      const res = await API.get(`/maintenance-records?ownerId=${userId}`);
-      setRecords(res.data);
-    } catch (err) {
-      console.error("Error fetching maintenance records:", err);
-      setError("Failed to fetch maintenance records.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchRecords();
-  }, []);
-
-  if (loading)
-    return (
-      <div style={{ padding: "1rem", fontFamily: "Times New Roman" }}>
-        Loading...
-      </div>
-    );
-
-  if (error)
-    return (
-      <div
-        style={{ padding: "1rem", color: "red", fontFamily: "Times New Roman" }}
-      >
-        {error}
-      </div>
-    );
+export default function OwnerMaintenanceView() {
+  const { user } = useAuth();
+  // The API limits owners to their own records whatever id is sent.
+  const { data, error, loading, reload } = useFetch("/maintenance-records", { ownerId: user.id });
+  const records = data || [];
+  const sum = (key) => records.reduce((total, r) => total + r[key], 0);
 
   return (
-    <div
-      style={{
-        padding: "2rem",
-        fontFamily: "Times New Roman",
-        background: "linear-gradient(to bottom right, #e0ecf3, #6e7880)",
-        borderRadius: "10px",
-        boxShadow: "0 0 12px rgba(0,0,0,0.1)",
-        margin: "2rem",
-        maxWidth: "1000px",
-      }}
-    >
-      <h2
-        style={{ fontSize: "1.5rem", marginBottom: "1rem", color: "#1a1a1a" }}
-      >
-        Your Maintenance Dues
-      </h2>
-
-      {records.length === 0 ? (
-        <p>No maintenance dues found.</p>
-      ) : (
-        <table
-          style={{
-            width: "100%",
-            borderCollapse: "collapse",
-            fontSize: "1rem",
-            backgroundColor: "#ffffff",
-            borderRadius: "8px",
-            overflow: "hidden",
-          }}
-        >
-          <thead>
-            <tr style={{ backgroundColor: "#f2f2f2", color: "#333" }}>
-              <th style={thStyle}>Month</th>
-              <th style={thStyle}>Amount</th>
-              <th style={thStyle}>Due Date</th>
-              <th style={thStyle}>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {records.map((r, index) => (
-              <tr
-                key={r._id}
-                style={{
-                  backgroundColor: index % 2 === 0 ? "#fafafa" : "#e6edf2",
-                  transition: "background 0.3s ease",
-                }}
-              >
-                <td style={tdStyle}>{r.scheduleId?.month}</td>
-                <td style={tdStyle}>₹{r.scheduleId?.amount}</td>
-                <td style={tdStyle}>
-                  {new Date(r.scheduleId?.dueDate).toLocaleDateString()}
-                </td>
-                <td
-                  style={{
-                    ...tdStyle,
-                    fontWeight: "bold",
-                    color: r.paid ? "green" : "red",
-                  }}
-                >
-                  {r.paid ? "Paid" : "Unpaid"}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </div>
+    <>
+      <PageHeader title="Maintenance Fees" subtitle="Monthly charges for your flats" />
+      <div className="stats">
+        <StatCard label="Total dues" value={data && money(sum("amount"))} />
+        <StatCard label="Paid" value={data && money(sum("paidAmount"))} />
+        <StatCard label="Outstanding" value={data && money(sum("balance"))} />
+      </div>
+      <Card>
+        <DataTable
+          rows={data}
+          loading={loading}
+          error={error}
+          onRetry={reload}
+          emptyTitle="No maintenance dues found"
+          columns={[
+            { header: "Month", render: (r) => r.scheduleId?.month || "—" },
+            { header: "Flat", key: "flatNumber" },
+            {
+              header: "Maintenance amount",
+              align: "right",
+              render: (r) => (<>{money(r.amount)}{r.adjustments.length > 0 && <><br /><small className="muted">{r.adjustments.at(-1).reason}</small></>}</>),
+            },
+            { header: "Paid", align: "right", render: (r) => money(r.paidAmount) },
+            { header: "Due date", render: (r) => date(r.scheduleId?.dueDate) },
+            { header: "Status", render: (r) => <Badge value={r.status} /> },
+            { header: "Payment date", render: (r) => date(r.paidDate) },
+            { header: "Reference", render: (r) => r.paymentReference || "—" },
+          ]}
+        />
+      </Card>
+    </>
   );
-};
-
-// Inline reusable styles
-const thStyle = {
-  padding: "12px 16px",
-  borderBottom: "2px solid #ccc",
-  textAlign: "left",
-  fontWeight: "bold",
-};
-
-const tdStyle = {
-  padding: "10px 16px",
-  borderBottom: "1px solid #ccc",
-};
-
-export default OwnerMaintenanceView;
+}

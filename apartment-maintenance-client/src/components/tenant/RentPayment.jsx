@@ -1,174 +1,109 @@
-import React, { useEffect, useState } from "react";
-import { PayPalButtons } from "@paypal/react-paypal-js";
-import API from "../../api/axios";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { PayPalButtons, PayPalScriptProvider } from "@paypal/react-paypal-js";
+import { Info } from "lucide-react";
+import API, { errorMessage } from "../../api/axios";
+import { useToast } from "../../context/ToastContext";
+import useFetch from "../../hooks/useFetch";
+import { Card, EmptyState, ErrorState, PageHeader, Skeleton, StatCard } from "../ui";
+import RentPaymentCalendar from "./RentPaymentCalendar";
+import { date, money } from "../../utils/format";
 
-const RentPayment = () => {
-  const [rentInfo, setRentInfo] = useState(null);
-  const [paid, setPaid] = useState(false);
-  const [loading, setLoading] = useState(true);
-
-  const USD_CONVERSION_RATE = 83; // TODO: ideally fetch this from backend
-
-  useEffect(() => {
-    const user = JSON.parse(localStorage.getItem("user"));
-    const token = localStorage.getItem("token");
-
-    if (!user?.name || !token) {
-      console.warn("⚠️ tenant name or token not found in localStorage");
-      setLoading(false);
-      return;
-    }
-
-    const fetchRentDetails = async () => {
-      try {
-        const res = await API.get(
-          `/tenants/payment-details/${encodeURIComponent(user.name)}`,
-          {
-            headers: { Authorization: `Bearer ${token}` },
-          }
-        );
-        setRentInfo(res.data);
-      } catch (err) {
-        console.error("❌ Failed to fetch rent details", err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchRentDetails();
-  }, []);
-
-  const handlePaymentRecord = async (transactionId) => {
-    const user = JSON.parse(localStorage.getItem("user"));
-    const token = localStorage.getItem("token");
-
-    if (!user?.flatNumber || !token) {
-      console.warn("⚠️ flatNumber or token missing.");
-      return;
-    }
-
-    if (!rentInfo) {
-      console.warn("⚠️ rentInfo missing, cannot record payment.");
-      return;
-    }
-
-    const today = new Date();
-    const month = today.toLocaleString("default", {
-      month: "long",
-      year: "numeric",
-    });
-    const dueDate = new Date(today.getFullYear(), today.getMonth(), 5);
-
-    const maintenancePayload = {
-      flatNumber: user.flatNumber,
-      month,
-      amount: rentInfo.rent,
-      paid: true,
-      dueDate: dueDate.toISOString(),
-      remarks: `Paid via PayPal, Transaction ID: ${transactionId}`,
-      transactionId,
-    };
-
-    try {
-      await API.post("/maintenance", maintenancePayload, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      console.log("✅ Maintenance payment recorded.");
-    } catch (error) {
-      console.error("❌ Failed to store maintenance record:", error);
-    }
-  };
-
+function Checkout({ month, config, onPaid }) {
+  const toast = useToast();
+  const usd = config.currency === "INR" ? month.amount : month.amount / config.inrPerUnit;
   return (
-    <div style={styles.card}>
-      <p style={styles.rentText}>
-        {loading ? (
-          "Loading rent details..."
-        ) : rentInfo ? (
-          <>
-            <strong>Monthly Rent:</strong> ₹{rentInfo.rent}
-          </>
-        ) : (
-          "⚠️ Could not load rent details."
-        )}
+    <div className="stack">
+      <p>
+        Paying <strong>{month.label}</strong>: {money(month.amount)}
+        <span className="muted"> (charged as about {config.currency} {usd.toFixed(2)}{config.mode === "sandbox" ? ", PayPal sandbox" : ""})</span>
       </p>
-
-      {loading ? (
-        <p style={styles.status}>🔄 Loading PayPal...</p>
-      ) : paid ? (
-        <p style={styles.success}>✅ Payment completed!</p>
-      ) : rentInfo ? (
-        <div style={styles.paypalContainer}>
-          <PayPalButtons
-          /** You must wrap your app (higher up) with <PayPalScriptProvider options={{ clientId: '...' }}> */
-            style={{ layout: "vertical", color: "gold", label: "paypal" }}
-            createOrder={async () => {
-              try {
-                const usdAmount = (rentInfo.rent / USD_CONVERSION_RATE).toFixed(2);
-                const res = await API.post("/paypal/create-order", {
-                  amount: usdAmount,
-                });
-
-                return res.data.orderID; // Return the PayPal Order ID that your backend created
-              } catch (err) {
-                console.error("❌ Failed to create PayPal order", err);
-                alert("Could not initiate PayPal payment. Please try again.");
-                throw err; // ensure PayPal flow knows it failed
-              }
-            }}
-            onApprove={async (data) => {
-              try {
-                const res = await API.post("/paypal/capture-order", {
-                  orderID: data.orderID,
-                });
-                console.log("✅ Payment Captured:", res.data);
-                setPaid(true);
-                const transactionId =
-                  res?.data?.details?.id || res?.data?.id || data.orderID;
-                await handlePaymentRecord(transactionId);
-              } catch (error) {
-                console.error("❌ Error capturing order from backend:", error);
-                alert("Something went wrong during payment capture.");
-              }
-            }}
-            onError={(err) => {
-              console.error("❌ PayPal Checkout Error:", err);
-              alert("PayPal payment failed. Please try again.");
-            }}
-          />
-        </div>
-      ) : null}
+      <PayPalScriptProvider options={{ clientId: config.clientId, currency: config.currency, intent: "capture", components: "buttons" }}>
+        <PayPalButtons
+          key={month.period}
+          style={{ layout: "vertical", label: "paypal" }}
+          // The server works out the amount; the browser only says which month.
+          createOrder={async () => {
+            try {
+              return (await API.post("/paypal/create-order", { period: month.period })).data.orderID;
+            } catch (err) {
+              toast.error(errorMessage(err));
+              throw err;
+            }
+          }}
+          onApprove={async ({ orderID }) => {
+            try {
+              const res = await API.post("/paypal/capture-order", { orderID });
+              if (res.data.status === "success") toast.success("Payment received. Thank you.");
+              else toast.success("Payment is processing. We will update you.");
+              onPaid();
+            } catch (err) {
+              toast.error(errorMessage(err));
+              onPaid();
+            }
+          }}
+          onCancel={({ orderID }) =>
+            API.post("/paypal/cancel-order", { orderID })
+              .then(() => toast.error("Payment cancelled"))
+              .catch((err) => toast.error(errorMessage(err)))
+          }
+          onError={() => toast.error("PayPal could not process the payment. Please try again.")}
+        />
+      </PayPalScriptProvider>
     </div>
   );
-};
+}
 
-const styles = {
-  card: {
-    padding: "1.5rem",
-    backgroundColor: "#f9f9f9",
-    borderRadius: "12px",
-    boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-  },
-  rentText: {
-    fontSize: "1.1rem",
-    marginBottom: "1.2rem",
-    color: "#444",
-  },
-  status: {
-    fontStyle: "italic",
-    color: "#888",
-  },
-  success: {
-    color: "green",
-    fontWeight: "bold",
-  },
-  paypalContainer: {
-    width: "100%",
-    maxWidth: "400px",
-  },
-};
+export default function RentPayment() {
+  const schedule = useFetch("/payments/rent-schedule");
+  const config = useFetch("/paypal/config");
+  const [selected, setSelected] = useState("");
 
-export default RentPayment;
+  if (schedule.error) return <ErrorState message={schedule.error} onRetry={schedule.reload} />;
+  if (!schedule.data) return <Skeleton rows={5} />;
+  const { tenancy, months } = schedule.data;
+  if (!tenancy) {
+    return (
+      <>
+        <PageHeader title="Rent Payments" />
+        <Card><EmptyState title="No active tenancy">Rent appears here once your flat is set up.</EmptyState></Card>
+      </>
+    );
+  }
+
+  const unpaid = months.filter((m) => m.status !== "paid");
+  const month = unpaid.find((m) => m.period === selected) || unpaid[0];
+
+  return (
+    <>
+      <PageHeader title="Rent Payments" subtitle={`Flat ${tenancy.flat}`} actions={<Link to="/tenant-dashboard/payments" className="btn btn-secondary">Payment history</Link>} />
+      <div className="stats">
+        <StatCard label="Monthly rent" value={money(tenancy.rent)} />
+        <StatCard label="Next due date" value={month ? date(month.dueDate) : "Nothing due"} />
+        <StatCard label="Pending amount" value={money(unpaid.reduce((s, m) => s + m.amount, 0))} hint={`${unpaid.length} month(s)`} />
+      </div>
+      <Card title="Pay rent">
+        {!month ? (
+          <p>Your rent is paid up. Thank you.</p>
+        ) : config.data && !config.data.configured ? (
+          <div className="notice"><Info size={18} /> <span>Online payment has not been set up yet. Please pay your owner directly.</span></div>
+        ) : config.data ? (
+          <div className="stack">
+            {unpaid.length > 1 && (
+              <label className="field">
+                <span>Month to pay</span>
+                <select value={month.period} onChange={(e) => setSelected(e.target.value)}>
+                  {unpaid.map((m) => <option key={m.period} value={m.period}>{m.label}</option>)}
+                </select>
+              </label>
+            )}
+            <Checkout month={month} config={config.data} onPaid={schedule.reload} />
+          </div>
+        ) : config.error ? <ErrorState message={config.error} onRetry={config.reload} /> : <Skeleton />}
+      </Card>
+      <Card title="Rent payment calendar">
+        <RentPaymentCalendar months={months} />
+      </Card>
+    </>
+  );
+}

@@ -1,73 +1,48 @@
-import React, { useState } from "react";
-import { useSearchParams, useNavigate } from "react-router-dom";
-import API from "../../api/axios";
-import "./Auth.css";
+import { useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import API, { errorMessage } from "../../api/axios";
+import AuthLayout, { PasswordInput } from "./AuthLayout";
 
-const ResetPassword = () => {
-  const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
+export default function ResetPassword() {
+  const [params] = useSearchParams();
+  const token = params.get("token");
   const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [message, setMessage] = useState("");
+  const [confirmPassword, setConfirm] = useState("");
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [done, setDone] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  const token = searchParams.get("token");
-
-  const handleSubmit = async (e) => {
+  const submit = async (e) => {
     e.preventDefault();
-    setLoading(true);
-    setMessage("");
     setError("");
-
-    if (password !== confirmPassword) {
-      setError("Passwords do not match.");
-      setLoading(false);
-      return;
-    }
-
+    if (password !== confirmPassword) return setError("Passwords do not match");
+    setBusy(true);
     try {
-      const res = await API.post(`/auth/reset-password/${token}`, {
-        password,
-        confirmPassword,
-      });
-      setMessage(res.data.message || "Password reset successful!");
-      setTimeout(() => navigate("/login"), 2000);
+      const res = await API.post(`/auth/reset-password/${encodeURIComponent(token)}`, { password, confirmPassword });
+      setDone(res.data.message);
     } catch (err) {
-      setError(err.response?.data?.message || "Password reset failed.");
+      setError(errorMessage(err));
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
+    return undefined;
   };
 
   return (
-    <div className="auth-container">
-      <h2>Reset Password</h2>
-      <form onSubmit={handleSubmit}>
-        <input
-          type="password"
-          placeholder="New Password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-        />
-        <br />
-        <input
-          type="password"
-          placeholder="Confirm Password"
-          value={confirmPassword}
-          onChange={(e) => setConfirmPassword(e.target.value)}
-          required
-        />
-        <br />
-        <button type="submit" disabled={loading}>
-          {loading ? "Resetting..." : "Reset Password"}
-        </button>
-      </form>
-      {message && <p className="success-message">{message}</p>}
-      {error && <p className="error-message">{error}</p>}
-    </div>
+    <AuthLayout title="Choose a new password">
+      {!token ? (
+        <p className="form-error" role="alert">This reset link is incomplete. <Link to="/forgot-password">Request a new one</Link>.</p>
+      ) : done ? (
+        <p role="status">{done}</p>
+      ) : (
+        <form onSubmit={submit} className="form cols-1">
+          <PasswordInput id="password" label="New password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" minLength={8} />
+          <PasswordInput id="confirm" label="Confirm password" value={confirmPassword} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" minLength={8} />
+          {error && <p className="form-error" role="alert">{error}</p>}
+          <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? "Saving…" : "Reset password"}</button>
+        </form>
+      )}
+      <p><Link to="/login">Back to sign in</Link></p>
+    </AuthLayout>
   );
-};
-
-export default ResetPassword;
+}

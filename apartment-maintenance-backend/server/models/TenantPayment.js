@@ -1,3 +1,4 @@
+// Legacy rent table, replaced by Tenancy. Read only by scripts/migrate.js.
 const mongoose = require("mongoose");
 
 const tenantPaymentSchema = new mongoose.Schema({

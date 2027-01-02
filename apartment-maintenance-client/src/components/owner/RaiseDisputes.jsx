@@ -1,159 +1,61 @@
-import React, { useState, useEffect } from "react";
-import axios from "../../api/axios";
-import "./RaiseDisputes.css";
+// Raise a dispute and follow its progress (owners and tenants).
+import { useState } from "react";
+import API, { clean } from "../../api/axios";
+import { useAuth } from "../../context/AuthContext";
+import { useToast } from "../../context/ToastContext";
+import useFetch from "../../hooks/useFetch";
+import { Badge, Card, EmptyState, ErrorState, Form, PageHeader, Skeleton } from "../ui";
+import DisputeCard from "../shared/DisputeCard";
 
-const RaiseDisputeForm = () => {
-  const [description, setDescription] = useState("");
-  const [flatNumber, setFlatNumber] = useState("");
-  const [against, setAgainst] = useState("");
-  const [users, setUsers] = useState([]);
-  const [disputes, setDisputes] = useState([]);
-  const [loading, setLoading] = useState(false);
-
-  const [user, setUser] = useState(null);
-
-  // Fetch current user
-  useEffect(() => {
-    const userData = localStorage.getItem("user");
-    if (userData) {
-      const parsedUser = JSON.parse(userData);
-      setUser(parsedUser);
-      if (parsedUser.flatNumber) {
-        setFlatNumber(parsedUser.flatNumber);
-      }
-    }
-  }, []);
-
-  // Fetch all users excluding self and admin
-  const fetchUsers = async () => {
-    try {
-      const res = await axios.get("/users/getAll");
-      const filtered = res.data?.filter(
-        (u) => u._id !== user?._id && u.role !== "admin"
-      );
-      setUsers(filtered);
-      console.log("✅ Fetched users:", filtered);
-    } catch (err) {
-      console.error("❌ Error fetching users:", err);
-      alert("Failed to fetch users");
-    }
-  };
-
-  // Fetch my disputes
-  const fetchDisputes = async () => {
-    try {
-      const res = await axios.get("/disputes/my");
-      setDisputes(res.data?.disputes || []);
-      console.log("✅ Fetched disputes:", res.data?.disputes);
-    } catch (err) {
-      console.error("❌ Error fetching disputes:", err);
-      alert("Failed to fetch disputes");
-    }
-  };
-
-  useEffect(() => {
-    if (user) {
-      fetchUsers();
-      fetchDisputes();
-    }
-  }, [user]);
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!description.trim() || !against) {
-      alert("Please fill in all fields.");
-      return;
-    }
-
-    console.log("📤 Submitting dispute with:", {
-      description,
-      flatNumber,
-      against,
-    });
-
-    try {
-      setLoading(true);
-      await axios.post("/disputes", {
-        description,
-        flatNumber,
-        against,
-      });
-
-      setDescription("");
-      setAgainst("");
-      fetchDisputes();
-      alert("✅ Dispute submitted successfully!");
-    } catch (err) {
-      console.error("❌ Error submitting dispute:", err);
-      alert("Failed to submit dispute");
-    } finally {
-      setLoading(false);
-    }
-  };
+export default function RaiseDisputes() {
+  const { user } = useAuth();
+  const toast = useToast();
+  const [tab, setTab] = useState("disputes");
+  const mine = useFetch("/disputes/my");
+  const users = useFetch("/users/getAll");
+  const flats = useFetch("/properties", { limit: 100 });
+  const ownFlats = flats.data?.items || [];
+  const list = mine.data?.[tab] || [];
 
   return (
-    <div className="dispute-container">
-      <div className="form-card">
-        <h2 className="form-title">⚖️ Raise a Dispute</h2>
-        <form onSubmit={handleSubmit} className="dispute-form">
-          <div className="form-group">
-            <label>📝 Description:</label>
-            <textarea
-              value={description}
-              required
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Describe your dispute in detail"
+    <>
+      <PageHeader title={user.role === "owner" ? "Raise Disputes" : "Disputes"} subtitle="Formal disputes reviewed by the administrator" />
+      <div className="split">
+        <div className="stack">
+          <div className="actions" role="tablist">
+            <button type="button" role="tab" aria-selected={tab === "disputes"} className={`btn btn-sm ${tab === "disputes" ? "btn-primary" : "btn-secondary"}`} onClick={() => setTab("disputes")}>Your past disputes</button>
+            <button type="button" role="tab" aria-selected={tab === "againstMe"} className={`btn btn-sm ${tab === "againstMe" ? "btn-primary" : "btn-secondary"}`} onClick={() => setTab("againstMe")}>Raised against you</button>
+          </div>
+          {mine.error && <ErrorState message={mine.error} onRetry={mine.reload} />}
+          {!mine.data && !mine.error && <Skeleton />}
+          {mine.data && list.length === 0 && <Card><EmptyState title={tab === "disputes" ? "No disputes raised yet" : "No disputes name you"} /></Card>}
+          {list.map((d) => <DisputeCard key={d._id} dispute={d} onChanged={mine.reload} />)}
+        </div>
+        <Card title="Raise a dispute">
+          {users.error ? (
+            <EmptyState title="Not available yet">{users.error}</EmptyState>
+          ) : !users.data || !flats.data ? (
+            <Skeleton />
+          ) : (
+            <Form
+              columns={1}
+              resetOnSuccess
+              submitLabel="Submit dispute"
+              values={{ propertyId: ownFlats[0]?._id }}
+              fields={[
+                { name: "propertyId", label: "Your flat number", type: "select", disabled: ownFlats.length < 2, options: ownFlats.map((p) => [p._id, p.label]) },
+                { name: "against", label: "Dispute against", type: "select", required: true, placeholder: "Select a resident", options: users.data.filter((u) => u._id !== user.id && u.role !== "admin").map((u) => [u._id, `${u.name} (${u.flatNumber})`]) },
+                { name: "description", label: "Description", type: "textarea", required: true },
+              ]}
+              onSubmit={async (values) => {
+                await API.post("/disputes", clean(values));
+                toast.success("Dispute submitted");
+                mine.reload();
+              }}
             />
-          </div>
-
-          <div className="form-group">
-            <label>🏠 Flat Number:</label>
-            <input type="text" value={flatNumber} disabled readOnly />
-          </div>
-
-          <div className="form-group">
-            <label>👤 Dispute Against:</label>
-            <select
-              value={against}
-              onChange={(e) => setAgainst(e.target.value)}
-              required
-            >
-              <option value="">-- Select User --</option>
-              {users.map((u) => (
-                <option key={u._id} value={u._id}>
-                  {u.name} ({u.flatNumber})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <button type="submit" className="submit-btn" disabled={loading}>
-            {loading ? "Submitting..." : "Submit Dispute"}
-          </button>
-        </form>
+          )}
+        </Card>
       </div>
-
-      <div className="dispute-history">
-        <h3>Your Past Disputes</h3>
-        {disputes.length === 0 ? (
-          <p>No disputes raised yet.</p>
-        ) : (
-          <ul>
-            {disputes.map((d, i) => (
-              <li key={d._id || i} className="dispute-entry">
-                <span className={`status-dot ${d.status?.toLowerCase()}`} />
-                <strong>{d.description}</strong> ({d.status})
-                <br />
-                <small>
-                  Against: {d.against?.name || "N/A"} | Flat: {d.flatNumber}
-                </small>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </div>
+    </>
   );
-};
-
-export default RaiseDisputeForm;
+}

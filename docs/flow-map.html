@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SV Prime flow map</title>
+<meta name="claude:search" content="A one-page flow map of the SV Prime portal for an eight-flat apartment. It shows the monthly maintenance money cycle, what the committee, flat owners and tenants each do, and how issues move to closure, marking what works today and what is still to be built.">
+<style>
+/* layout: money cycle across the top, three role columns, issue paths below */
+:root{
+  --bg:#f1f5f9; --card:#ffffff; --line:#cbd5e1; --text:#0f172a; --muted:#475569;
+  --accent:#2563eb; --accent-soft:#eff6ff; --new:#b45309; --new-soft:#fffbeb; --new-line:#d97706;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0b1220; --card:#131c2e; --line:#334155; --text:#e2e8f0; --muted:#a8b5c7;
+    --accent:#60a5fa; --accent-soft:#17264a; --new:#fbbf24; --new-soft:#2b2110; --new-line:#b7791f;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0b1220; --card:#131c2e; --line:#334155; --text:#e2e8f0; --muted:#a8b5c7;
+  --accent:#60a5fa; --accent-soft:#17264a; --new:#fbbf24; --new-soft:#2b2110; --new-line:#b7791f;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:13px/1.4 var(--font);padding:20px 16px}
+main{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1,h2,h3,p,ol,ul{margin:0;padding:0}
+h1{font-size:22px;letter-spacing:-.01em}
+h2{font-size:14px;margin-bottom:8px}
+h3{font-size:13px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px}
+header p,.sub{color:var(--muted)}
+.legend{display:flex;gap:8px;flex-wrap:wrap}
+.key,.node{border:1px solid var(--line);background:var(--card);border-radius:8px}
+.key{padding:3px 10px;font-size:12px}
+.new{border:1.5px dashed var(--new-line)!important;background:var(--new-soft)!important}
+.hide{border-style:dotted!important;background:transparent!important;color:var(--muted)}
+.tag{display:inline-block;font-size:10px;font-weight:700;color:var(--new);margin-right:4px}
+
+.cycle{display:grid;grid-template-columns:repeat(7,1fr);gap:18px;list-style:none}
+.cycle li{position:relative;padding:9px 10px}
+.cycle li+li::before{content:"›";position:absolute;left:-13px;top:50%;transform:translateY(-50%);font-size:20px;color:var(--muted)}
+.cycle b{display:block;font-size:13px;color:var(--accent)}
+.cycle .new b{color:var(--new)}
+.cycle span{display:block;font-size:12px}
+.formula{margin-top:8px;padding:8px 12px;border-radius:8px;background:var(--accent-soft);font-weight:600;text-align:center}
+
+.roles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-items:start}
+.role h3{background:var(--text);color:var(--bg);border-radius:8px;padding:7px 10px}
+.role h3 small{display:block;font-weight:400;font-size:11px}
+.flow{list-style:none;display:flex;flex-direction:column}
+.flow li{margin-top:11px;position:relative;padding:6px 10px}
+.flow li::before{content:"";position:absolute;left:50%;top:-11px;height:10px;border-left:2px solid var(--line)}
+
+.paths{display:grid;gap:7px}
+.path{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.path strong{width:118px}
+.path .node{padding:3px 9px;font-size:12px}
+.path i{font-style:normal;color:var(--muted)}
+footer{border-top:1px solid var(--line);padding-top:10px;display:grid;gap:4px;color:var(--muted)}
+footer b{color:var(--text)}
+@media (max-width:920px){
+  .cycle{grid-template-columns:1fr}
+  .cycle li+li::before{content:"";left:50%;top:-18px;transform:none;height:17px;border-left:2px solid var(--line)}
+  .roles{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:520px){ .roles{grid-template-columns:1fr} .path strong{width:100%} }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div>
+    <h1>SV Prime: how the 8 flats run their money and records</h1>
+    <p>Only apartment members have logins. No staff or plumber accounts. Same maintenance for every flat, which the committee can adjust.</p>
+  </div>
+  <div class="legend">
+    <span class="key">Works today</span>
+    <span class="key new">Not built yet</span>
+    <span class="key hide">Switched off</span>
+  </div>
+</header>
+
+<section>
+  <h2>Every month</h2>
+  <ol class="cycle">
+    <li class="node"><b>0. Open books</b><span>Enter cash and bank balance once</span></li>
+    <li class="node"><b>1. Charge</b><span>Same amount to all 8 flats, own amount per flat if needed</span></li>
+    <li class="node"><b>Adjust</b><span>Change after billing, waive, add a one-off collection</span></li>
+    <li class="node"><b>2. Collect</b><span>UPI or cash, recorded with reference and receipt. Part payments; wrong entries reversed</span></li>
+    <li class="node"><b>3. Spend</b><span>Each expense with vendor and bill photo</span></li>
+    <li class="node"><b>4. Share</b><span>All flats see accounts and a monthly statement</span></li>
+    <li class="node new"><b>5. Question</b><span>Dispute a charge or expense; the answer stays on record</span></li>
+  </ol>
+  <p class="formula">Balance = opening amount + money received − money spent</p>
+</section>
+
+<section>
+  <h2>What each person does</h2>
+  <div class="roles">
+    <div class="role">
+      <h3>Committee<small>Admin: keeps the books</small></h3>
+      <ol class="flow">
+        <li class="node">Sign in: collected, unpaid, open issues</li>
+        <li class="node">Invite members; public sign-up closed</li>
+        <li class="node">Manage members, flats and tenancies</li>
+        <li class="node">Create the month's charges</li>
+        <li class="node">Mark payments received</li>
+        <li class="node">Add expenses with bills, including plumber or other vendor payments</li>
+        <li class="node">Check ledger and balance</li>
+        <li class="node">Assign repairs, answer complaints and disputes</li>
+        <li class="node">Documents, settings, activity log</li>
+        <li class="node">One login if also a flat owner</li>
+      </ol>
+    </div>
+    <div class="role">
+      <h3>Flat owner<small>Pays maintenance</small></h3>
+      <ol class="flow">
+        <li class="node">Sign in: my dues and open issues</li>
+        <li class="node">See my flat's charges and payments</li>
+        <li class="node">See balance, expenses and bills</li>
+        <li class="node new"><span class="tag">NEW</span>Question a charge or expense</li>
+        <li class="node">Ask for a repair, or follow up one assigned to me</li>
+        <li class="node">Complaints and resident disputes</li>
+        <li class="node">Documents and notifications</li>
+        <li class="node">Manage my tenant</li>
+        <li class="node hide">Rent received</li>
+      </ol>
+    </div>
+    <div class="role">
+      <h3>Tenant<small>Lives in a rented flat</small></h3>
+      <ol class="flow">
+        <li class="node">Sign in: my flat and open issues</li>
+        <li class="node">View balance and expenses</li>
+        <li class="node">Ask for a repair, add photos</li>
+        <li class="node">Raise a complaint</li>
+        <li class="node">Raise a dispute with a resident</li>
+        <li class="node">Documents and notifications</li>
+        <li class="node hide">Pay rent (PayPal, which can't take rupees within India)</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>How an issue reaches closure</h2>
+  <div class="paths">
+    <div class="path"><strong>Repair request</strong><span class="node">Submitted</span><i>→</i><span class="node">Under review</span><i>→</i><span class="node">Assigned to a member</span><i>→</i><span class="node">In progress</span><i>→</i><span class="node">Resolved</span><i>→</i><span class="node">Closed or reopened</span></div>
+    <div class="path"><strong>Complaint</strong><span class="node">Pending with owner</span><i>→</i><span class="node">Sent to committee</span><i>→</i><span class="node">Assigned</span><i>→</i><span class="node">In progress</span><i>→</i><span class="node">Resolved</span><i>→</i><span class="node">Closed</span></div>
+    <div class="path"><strong>Resident dispute</strong><span class="node">Open</span><i>→</i><span class="node">In review</span><i>→</i><span class="node">Resolved or rejected</span></div>
+    <div class="path"><strong>Money dispute</strong><span class="node new">Raised on a charge or expense</span><i>→</i><span class="node new">Committee replies</span><i>→</i><span class="node new">Corrected or rejected, with reason</span></div>
+  </div>
+</section>
+
+<footer>
+  <div><b>For everyone:</b> sign in, email verification, password reset, profile, notifications, and access limited to members, by role.</div>
+  <div><b>Build order:</b> 1. members-only sign-in, accounts and balance (built, not yet deployed), 2. money disputes, 3. installable phone app (built, needs hosting before members can install it), 4. security fixes, hosting and backups.</div>
+</footer>
+</main>
+</body>
+</html>

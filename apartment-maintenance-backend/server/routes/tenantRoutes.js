@@ -1,32 +1,15 @@
-const express = require("express");
-const router = express.Router();
+const router = require("express").Router();
+const c = require("../controllers/tenancyController");
+const { authenticate, authorize } = require("../middleware/auth");
+const { validate, objectId, text, optionalText, money, date } = require("../middleware/validate");
 
-const {
-  createTenantPayment,
-  getTenantsByOwner,
-  updateTenantPayment,
-  deleteTenant,
-  getTenantPaymentDetailsByName
-} = require("../controllers/tenantPaymentController");
+const owner = authorize("owner");
 
-const authMiddleware = require("../middleware/authMiddleware");
-
-router.use(authMiddleware); // Protect all tenant routes
-
-// POST /api/tenants – Create new tenant rent info
-router.post("/", createTenantPayment);
-
-// GET /api/tenants – Get all tenants for the logged-in owner
-router.get("/", getTenantsByOwner);
-
-router.get("/payment-details/:tenantName",authMiddleware, getTenantPaymentDetailsByName);
-
-// PUT /api/tenants/:flat – Update tenant rent or due date
-router.put("/:flat", updateTenantPayment);
-
-// DELETE /api/tenants/:flat – Remove tenant from a flat
-router.delete("/:flat", deleteTenant);
-
-
+router.use(authenticate);
+router.post("/", owner, validate({ body: { name: optionalText(100), tenantId: objectId.optional(), flat: text(40), rent: money, dueDate: date } }), c.legacyCreate);
+router.get("/", owner, c.legacyList);
+router.get("/payment-details/:tenantName", authorize("owner", "tenant"), c.detailsByName);
+router.put("/:flat", owner, validate({ body: { rent: money.optional(), dueDate: date.optional() } }), c.legacyUpdate);
+router.delete("/:flat", owner, c.legacyDelete);
 
 module.exports = router;

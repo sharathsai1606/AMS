@@ -1,14 +1,11 @@
-const express = require("express");
-const router = express.Router();
-const { getOwnerDashboard, getTenantsAndFlats, getTenantPaymentDetails } = require("../controllers/ownerController");
-const authMiddleware = require("../middleware/authMiddleware");
+const router = require("express").Router();
+const c = require("../controllers/ownerController");
+const { authenticate, authorize } = require("../middleware/auth");
 
-router.get("/dashboard", authMiddleware, getOwnerDashboard);
-router.get("/tenants-and-flats", authMiddleware, getTenantsAndFlats);
-router.get("/payment-details/:tenantName", authMiddleware, getTenantPaymentDetails);
-router.get("/payment-details/by-flat/:flatNumber", authMiddleware, getTenantPaymentDetails);
-
-
-
+router.use(authenticate, authorize("owner"));
+router.get("/dashboard", c.getOwnerDashboard);
+router.get("/tenants-and-flats", c.getTenantsAndFlats);
+router.get("/payment-details/by-flat/:flatNumber", c.getTenantPaymentDetails);
+router.get("/payment-details/:tenantName", c.getTenantPaymentDetails);
 
 module.exports = router;

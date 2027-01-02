@@ -1,45 +1,26 @@
 const mongoose = require("mongoose");
+const { ObjectId, commentSchema } = require("./shared");
+
+const STATUSES = ["Open", "In Review", "Resolved", "Rejected"];
+// Copy of the person's name at filing time, so history stays readable if the
+// account record is ever removed outside the application.
+const snapshot = new mongoose.Schema({ name: String, flatNumber: String }, { _id: false });
 
 const disputeSchema = new mongoose.Schema(
   {
-    complaint: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Complaint",
-      required: false, 
-    },
-    flatNumber: {
-      type: String,
-      required: true,
-    },
-    raisedBy: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
-      required: true,
-    },
-    against: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
-      required: true,
-    },
-    description: {
-      type: String,
-      required: true,
-    },
-    status: {
-      type: String,
-      enum: ["Open", "In Review", "Resolved", "Rejected"],
-      default: "Open",
-    },
-    comments: [
-      {
-        text: { type: String, required: true },
-        author: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
-        role: { type: String, enum: ["tenant", "owner", "admin"] },
-        createdAt: { type: Date, default: Date.now },
-      },
-    ],
+    complaint: { type: ObjectId, ref: "Complaint", default: null },
+    flatNumber: { type: String, required: true },
+    raisedBy: { type: ObjectId, ref: "User", required: true, index: true },
+    against: { type: ObjectId, ref: "User", required: true, index: true },
+    raisedBySnapshot: snapshot,
+    againstSnapshot: snapshot,
+    description: { type: String, required: true, trim: true },
+    status: { type: String, enum: STATUSES, default: "Open", index: true },
+    comments: [commentSchema],
   },
   { timestamps: true }
 );
 
-module.exports = mongoose.model("Dispute", disputeSchema);
+const Dispute = mongoose.model("Dispute", disputeSchema);
+Dispute.STATUSES = STATUSES;
+module.exports = Dispute;

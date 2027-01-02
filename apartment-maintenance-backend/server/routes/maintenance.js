@@ -1,21 +1,13 @@
-// server/routes/maintenance.js
-const express = require("express");
-const router = express.Router();
-const maintenanceController = require("../controllers/maintenanceController");
+const router = require("express").Router();
+const c = require("../controllers/maintenanceController");
+const { authenticate, authorize } = require("../middleware/auth");
+const { idParam } = require("../middleware/validate");
 
-// Create a new maintenance fee record
-router.post("/", maintenanceController.createMaintenance);
-
-// Get all maintenance records
-router.get("/", maintenanceController.getAllMaintenance);
-
-// Get single record by ID
-router.get("/:id", maintenanceController.getMaintenanceById);
-
-// Update a maintenance record
-router.put("/:id", maintenanceController.updateMaintenance);
-
-// Delete a maintenance record
-router.delete("/:id", maintenanceController.deleteMaintenance);
+router.use(authenticate, authorize("admin"));
+router.get("/", c.getAllMaintenance);
+router.get("/:id", idParam, c.getMaintenanceById);
+router.post("/", c.retired);
+router.put("/:id", c.retired);
+router.delete("/:id", c.retired);
 
 module.exports = router;

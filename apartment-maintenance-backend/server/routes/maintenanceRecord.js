@@ -1,49 +1,29 @@
-const express = require("express");
-const router = express.Router();
-const mongoose = require("mongoose");
-const MaintenanceRecord = require("../models/MaintenanceRecord");
+const router = require("express").Router();
+const c = require("../controllers/maintenanceRecordController");
+const { authenticate, authorize } = require("../middleware/auth");
+const { z, validate, idParam, objectId, text, optionalText, money, entryDate, filled } = require("../middleware/validate");
 
-router.get("/", async (req, res) => {
-  try {
-    const { ownerId, scheduleId } = req.query;
-    const filter = {};
-
-    // Validate and include only if ownerId is a valid ObjectId
-    if (ownerId && mongoose.Types.ObjectId.isValid(ownerId)) {
-      filter.ownerId = ownerId;
-    }
-
-    if (scheduleId && mongoose.Types.ObjectId.isValid(scheduleId)) {
-      filter.scheduleId = scheduleId;
-    }
-
-    const records = await MaintenanceRecord.find(filter).populate("scheduleId");
-    res.json(records);
-  } catch (err) {
-    console.error("Error fetching maintenance records:", err);
-    res
-      .status(500)
-      .json({ error: "Internal Server Error", message: err.message });
-  }
-});
-router.put("/:id/mark-paid", async (req, res) => {
-  try {
-    const updated = await MaintenanceRecord.findByIdAndUpdate(
-      req.params.id,
-      { paid: true },
-      { new: true }
-    );
-    if (!updated) {
-      return res.status(404).json({ message: "Record not found" });
-    }
-    res.json({ message: "Marked as paid", record: updated });
-  } catch (err) {
-    console.error("Error marking as paid:", err);
-    res
-      .status(500)
-      .json({ message: "Internal server error", error: err.message });
-  }
+const query = validate({
+  query: {
+    ownerId: objectId.optional(),
+    scheduleId: objectId.optional(),
+    status: z.enum(["paid", "unpaid"]).optional(),
+    flat: optionalText(40),
+    period: z.string().regex(/^\d{4}-\d{2}$/).optional(),
+  },
 });
 
+router.use(authenticate, authorize("admin", "owner"));
+router.get("/", query, c.list);
+router.get("/summary", query, c.summary);
+router.get("/export", query, c.exportCsv);
+router.put(
+  "/:id/mark-paid",
+  authorize("admin"),
+  idParam,
+  validate({ body: { amount: money.optional(), reference: optionalText(100), paymentDate: entryDate.optional(), method: optionalText(40) } }),
+  c.markPaid
+);
+router.put("/:id/amount", authorize("admin"), idParam, validate({ body: { amount: filled(money), reason: text(300) } }), c.setAmount);
 
 module.exports = router;

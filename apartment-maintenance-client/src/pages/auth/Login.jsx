@@ -1,80 +1,66 @@
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import API from "../../api/axios"; // Assuming axios.js is inside utils
-import "./Login.css";
+import { useState } from "react";
+import { Link, Navigate, useLocation } from "react-router-dom";
+import API, { errorMessage } from "../../api/axios";
+import InstallApp from "../../components/InstallApp";
+import { homeFor, useAuth } from "../../context/AuthContext";
+import { useToast } from "../../context/ToastContext";
+import AuthLayout, { PasswordInput } from "./AuthLayout";
 
-const Login = () => {
+export default function Login() {
+  const { user, features, login } = useAuth();
+  const toast = useToast();
+  const location = useLocation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const navigate = useNavigate();
+  const [error, setError] = useState("");
+  const [unverified, setUnverified] = useState(false);
+  const [busy, setBusy] = useState(false);
 
-  const handleSubmit = async (e) => {
+  if (user) {
+    const from = location.state?.from;
+    return <Navigate to={from?.startsWith(homeFor(user)) ? from : homeFor(user)} replace />;
+  }
+
+  const submit = async (e) => {
     e.preventDefault();
-
+    setBusy(true);
+    setError("");
     try {
-      const res = await API.post("/auth/login", { email, password });
-
-      const data = res.data;
-
-      // Store user & token
-      localStorage.setItem("user", JSON.stringify(data.user));
-      localStorage.setItem("token", data.token);
-
-      const role = data.user?.role;
-      if (role === "admin") {
-        navigate("/admin-dashboard");
-      } else if (role === "owner") {
-        navigate("/owner-dashboard");
-      } else if (role === "tenant") {
-        navigate("/tenant-dashboard");
-      } else {
-        alert("Invalid role. Cannot redirect.");
-      }
-    } catch (error) {
-      console.error(error);
-      alert(error.response?.data?.message || "Login failed");
+      await login(email, password);
+    } catch (err) {
+      setError(errorMessage(err));
+      setUnverified(err.response?.data?.code === "EMAIL_NOT_VERIFIED");
+      setBusy(false);
     }
   };
 
-  const handleForgotPassword = () => {
-    navigate("/forgot-password");
+  const resend = async () => {
+    const res = await API.post("/auth/resend-verification", { email });
+    toast.success(res.data.message);
   };
 
   return (
-    <div className="auth-container">
-      <h2>Login</h2>
-      <form onSubmit={handleSubmit}>
-        <input
-          type="email"
-          placeholder="Email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-        />
-        <br />
-        <input
-          type="password"
-          placeholder="Password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-        />
-        <br />
-        <button type="submit">Login</button>
+    <AuthLayout title="Sign in" subtitle="Welcome back. Enter your details to continue.">
+      <form onSubmit={submit} className="form cols-1">
+        <label className="field">
+          <span>Email address</span>
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required />
+        </label>
+        <PasswordInput id="password" label="Password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
+        {error && (
+          <p className="form-error" role="alert">
+            {error} {unverified && <button type="button" className="link-btn" onClick={resend}>Resend verification email</button>}
+          </p>
+        )}
+        <button type="submit" className="btn btn-primary btn-block" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
       </form>
-      <p
-        onClick={handleForgotPassword}
-        style={{
-          marginTop: "10px",
-          color: "blue",
-          cursor: "pointer",
-          textDecoration: "underline",
-        }}
-      >
-        Forgot Password?
-      </p>
-    </div>
+      <p><Link to="/forgot-password">Forgot password?</Link></p>
+      {features.publicSignup ? (
+        <p className="muted">New resident? <Link to="/register">Create an account</Link></p>
+      ) : (
+        <p className="muted">Accounts are for apartment members. Ask the committee to add you.</p>
+      )}
+      <InstallApp />
+    </AuthLayout>
   );
-};
-
-export default Login;
+}
