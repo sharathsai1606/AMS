@@ -1,0 +1,35 @@
+{
+  "expo": {
+    "name": "SV Prime",
+    "slug": "sv-prime",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.svprime.portal"
+    },
+    "android": {
+      "package": "com.svprime.portal",
+      "adaptiveIcon": {
+        "backgroundColor": "#2563EB",
+        "foregroundImage": "./assets/adaptive-icon.png"
+      }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-sharing",
+      "@react-native-community/datetimepicker",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "SV Prime uses the camera to photograph bills and repair problems.",
+          "photosPermission": "SV Prime reads the photos you choose to attach."
+        }
+      ]
+    ],
+    "scheme": "svprime"
+  }
+}

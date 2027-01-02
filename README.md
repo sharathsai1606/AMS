@@ -68,6 +68,10 @@ adb reverse tcp:4173 tcp:4173
 
 Then open `http://localhost:4173` in Chrome on the phone. It works while the phone stays connected.
 
+## Mobile app (React Native)
+
+`apartment-maintenance-mobile` is an Expo app for members' phones, using the same server. See its [README](apartment-maintenance-mobile/README.md).
+
 ## Technology
 
 | Layer | Tools |
